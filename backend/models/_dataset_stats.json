@@ -1,0 +1,74 @@
+{
+  "rows": 51000,
+  "training_rows": 40800,
+  "test_rows": 10200,
+  "features": [
+    "pm10",
+    "pm2_5",
+    "aerosol_optical_depth",
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m"
+  ],
+  "cities_covered": [
+    "Bengaluru",
+    "Chennai",
+    "Delhi",
+    "Kolkata",
+    "Mumbai"
+  ],
+  "date_range": [
+    "2023-01-01T00:00",
+    "2024-02-29T23:00"
+  ],
+  "feature_correlation": {
+    "pm10": {
+      "pm10": 1.0,
+      "pm2_5": 0.96,
+      "aerosol_optical_depth": 0.509,
+      "temperature_2m": -0.306,
+      "relative_humidity_2m": -0.054,
+      "wind_speed_10m": -0.31
+    },
+    "pm2_5": {
+      "pm10": 0.96,
+      "pm2_5": 1.0,
+      "aerosol_optical_depth": 0.508,
+      "temperature_2m": -0.369,
+      "relative_humidity_2m": -0.036,
+      "wind_speed_10m": -0.343
+    },
+    "aerosol_optical_depth": {
+      "pm10": 0.509,
+      "pm2_5": 0.508,
+      "aerosol_optical_depth": 1.0,
+      "temperature_2m": 0.02,
+      "relative_humidity_2m": 0.086,
+      "wind_speed_10m": -0.25
+    },
+    "temperature_2m": {
+      "pm10": -0.306,
+      "pm2_5": -0.369,
+      "aerosol_optical_depth": 0.02,
+      "temperature_2m": 1.0,
+      "relative_humidity_2m": -0.459,
+      "wind_speed_10m": 0.247
+    },
+    "relative_humidity_2m": {
+      "pm10": -0.054,
+      "pm2_5": -0.036,
+      "aerosol_optical_depth": 0.086,
+      "temperature_2m": -0.459,
+      "relative_humidity_2m": 1.0,
+      "wind_speed_10m": -0.16
+    },
+    "wind_speed_10m": {
+      "pm10": -0.31,
+      "pm2_5": -0.343,
+      "aerosol_optical_depth": -0.25,
+      "temperature_2m": 0.247,
+      "relative_humidity_2m": -0.16,
+      "wind_speed_10m": 1.0
+    }
+  }
+}

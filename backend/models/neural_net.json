@@ -1,0 +1,11 @@
+{
+  "id": "neural_net",
+  "label": "Neural Net",
+  "family": "Deep Learning",
+  "scaled": true,
+  "trained_at": "2026-05-01T12:33:41.541464+00:00",
+  "training_size": 40800,
+  "rmse": 21.245122822088423,
+  "mae": 14.482378553234158,
+  "r2": 0.8263789905998195
+}

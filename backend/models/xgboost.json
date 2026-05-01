@@ -1,0 +1,11 @@
+{
+  "id": "xgboost",
+  "label": "XGBoost",
+  "family": "Gradient Boosting",
+  "scaled": false,
+  "trained_at": "2026-05-01T12:33:06.824087+00:00",
+  "training_size": 40800,
+  "rmse": 20.57066176029469,
+  "mae": 13.740836258869544,
+  "r2": 0.8372277709450573
+}

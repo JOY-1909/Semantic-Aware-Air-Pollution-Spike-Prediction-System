@@ -1,0 +1,11 @@
+{
+  "id": "knn",
+  "label": "K-Nearest Neighbors",
+  "family": "Instance-Based",
+  "scaled": true,
+  "trained_at": "2026-05-01T12:34:00.084704+00:00",
+  "training_size": 40800,
+  "rmse": 19.702345607225432,
+  "mae": 12.839884039714802,
+  "r2": 0.8506794261283115
+}

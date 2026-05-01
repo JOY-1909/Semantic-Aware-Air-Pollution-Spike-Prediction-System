@@ -1,0 +1,11 @@
+{
+  "id": "random_forest",
+  "label": "Random Forest",
+  "family": "Bagging Ensemble",
+  "scaled": false,
+  "trained_at": "2026-05-01T12:33:44.429164+00:00",
+  "training_size": 40800,
+  "rmse": 19.991903837297535,
+  "mae": 13.256029159863223,
+  "r2": 0.8462581535330236
+}

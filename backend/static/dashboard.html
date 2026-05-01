@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Air Quality ML — Scientific Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-0: #07090d;
+    --bg-1: #0d1117;
+    --bg-2: #141a23;
+    --bg-3: #1b2330;
+    --line: #232c3b;
+    --line-soft: #1c2330;
+    --text: #e6edf3;
+    --muted: #8b96a8;
+    --accent: #4cc9f0;
+    --accent-2: #b794f4;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --crit: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(76,201,240,0.10), transparent),
+      radial-gradient(1000px 500px at 110% 10%, rgba(183,148,244,0.10), transparent),
+      var(--bg-0);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* ── login screen ─────────────────────────────────────────── */
+  #login-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 32px 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .login-card .logo {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center;
+    color: #0b0e14; font-weight: 800; font-size: 22px;
+    margin: 0 auto 18px;
+    box-shadow: 0 8px 24px rgba(76,201,240,0.25);
+  }
+  .login-card h1 { margin: 0 0 6px; font-size: 22px; text-align: center; }
+  .login-card p.subtitle { margin: 0 0 24px; color: var(--muted); font-size: 13px; text-align: center; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .field input {
+    width: 100%;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .btn {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0b0e14;
+    margin-top: 6px;
+  }
+  .btn-primary:hover { box-shadow: 0 8px 20px rgba(76,201,240,0.3); }
+  .btn-danger {
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.4);
+    color: var(--bad);
+  }
+  .login-error {
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.4);
+    color: var(--bad);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .login-hint {
+    margin-top: 18px;
+    padding: 10px 12px;
+    background: var(--bg-2);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .login-hint code { color: var(--accent); }
+
+  /* ── app shell ───────────────────────────────────────────── */
+  #app-shell { display: none; }
+  header.topbar {
+    padding: 22px 36px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+    gap: 14px;
+    background: linear-gradient(180deg, rgba(13,17,23,0.6), transparent);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center;
+    font-weight: 800; color: #0b0e14; font-size: 18px;
+    box-shadow: 0 8px 24px rgba(76,201,240,0.25);
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+  .brand small { color: var(--muted); font-size: 12px; }
+  .right-cluster { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .live-dot {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--muted);
+  }
+  .live-dot::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--good);
+    box-shadow: 0 0 0 0 rgba(34,197,94,0.6);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    padding: 6px 12px 6px 6px; border-radius: 999px;
+  }
+  .user-pill .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #0b0e14;
+    font-weight: 700; font-size: 12px;
+  }
+  .user-pill span { font-size: 13px; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  nav.tabs {
+    padding: 12px 36px 0;
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 10px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  main { padding: 28px 36px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+  .card {
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card.kpi::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    opacity: 0.7;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+  }
+  .card .stat-value { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .card .stat-value.small { font-size: 22px; }
+  .card .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .card .stat-trend {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: rgba(34,197,94,0.12); color: var(--good);
+    margin-top: 8px;
+  }
+
+  .chart-card { padding: 18px 20px 22px; }
+  .chart-card .chart-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .chart-card h3 { margin: 0; }
+  .chart-card .chart-sub { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 12px; }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 300px; }
+
+  .section-title {
+    margin: 28px 0 14px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: ""; flex: 1; height: 1px; background: var(--line);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 11px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--bg-2);
+    position: sticky; top: 0;
+  }
+  tbody tr:hover { background: rgba(76,201,240,0.04); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--bg-3);
+    color: var(--muted);
+  }
+  .pill.active {
+    background: rgba(76,201,240,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(76,201,240,0.4);
+  }
+  .pill.ensemble {
+    background: rgba(183,148,244,0.15);
+    color: var(--accent-2);
+    border: 1px solid rgba(183,148,244,0.4);
+  }
+  .pill.shadow { background: rgba(139,150,168,0.10); color: var(--muted); }
+  .row-active { background: rgba(76,201,240,0.05); }
+
+  .btn-set {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn-set:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-set:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .empty { color: var(--muted); padding: 14px; text-align: center; font-size: 13px; }
+
+  /* metric mini-bars */
+  .metric-bar {
+    height: 6px; background: var(--bg-3); border-radius: 999px; overflow: hidden;
+    margin-top: 6px;
+  }
+  .metric-bar .fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 13px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: transform 0.25s, opacity 0.25s;
+    z-index: 1000;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(34,197,94,0.5); }
+  .toast.error { border-color: rgba(239,68,68,0.5); }
+
+  .legend-row {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend-row .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-row .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* ───────── MODEL DETAIL DRAWER ───────── */
+  .drawer-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(7, 9, 13, 0.72);
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 900;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: min(960px, 96vw);
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    border-left: 1px solid var(--line);
+    box-shadow: -24px 0 60px rgba(0,0,0,0.5);
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+    z-index: 950;
+    display: flex; flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-header {
+    padding: 22px 28px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .drawer-title h2 { margin: 0; font-size: 22px; font-weight: 700; }
+  .drawer-title .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .drawer-close {
+    background: var(--bg-2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 8px;
+    width: 36px; height: 36px; cursor: pointer; font-size: 18px;
+    display: grid; place-items: center;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .drawer-close:hover { border-color: var(--bad); color: var(--bad); }
+
+  .drawer-body {
+    overflow-y: auto;
+    padding: 22px 28px 60px;
+    flex: 1;
+  }
+
+  /* White-box explanation card */
+  .whybox {
+    background: linear-gradient(135deg, rgba(76,201,240,0.08), rgba(183,148,244,0.08));
+    border: 1px solid rgba(76,201,240,0.3);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .whybox h3 {
+    margin: 0 0 10px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--accent);
+  }
+  .whybox .headline {
+    font-size: 15px; line-height: 1.55; color: var(--text);
+    margin-bottom: 10px;
+  }
+  .whybox .headline strong { color: var(--accent); font-weight: 700; }
+  .whybox .family-note { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 8px; }
+  .whybox .extra-row { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .whybox .extra-row strong { color: var(--text); }
+  .whybox .rank-chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .rank-chip {
+    background: var(--bg-2); border: 1px solid var(--line);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; color: var(--muted);
+  }
+  .rank-chip strong { color: var(--accent); }
+
+  /* Hyperparameter table */
+  .hp-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .hp-row {
+    background: var(--bg-2); border: 1px solid var(--line-soft);
+    border-radius: 8px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .hp-row .k { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .hp-row .v { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; word-break: break-all; }
+
+  /* Confusion matrix heatmap */
+  .cm-wrap { overflow-x: auto; padding: 4px; }
+  .cm-table {
+    border-collapse: separate; border-spacing: 3px;
+    margin: 0 auto;
+  }
+  .cm-table th {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); padding: 6px 4px; background: transparent;
+    position: static; font-weight: 600;
+  }
+  .cm-table td.cell {
+    width: 64px; height: 50px; border-radius: 6px;
+    text-align: center; font-variant-numeric: tabular-nums;
+    font-size: 13px; font-weight: 600;
+    transition: transform 0.15s;
+    border: 1px solid transparent;
+  }
+  .cm-table td.cell:hover { transform: scale(1.06); border-color: var(--accent); cursor: default; }
+  .cm-table td.diag { outline: 2px solid rgba(34,197,94,0.5); outline-offset: -2px; }
+  .cm-axis-y, .cm-axis-x {
+    font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* Per-category metrics table */
+  .catmet-table th, .catmet-table td { padding: 8px 10px; font-size: 12px; }
+
+  /* Drawer sub-section header */
+  .ds-h {
+    margin: 22px 0 12px;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ds-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .ds-card {
+    background: var(--bg-1); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px 18px;
+  }
+
+  /* "Inspect" link in registry */
+  .btn-inspect {
+    background: transparent; border: 1px solid var(--accent-2);
+    color: var(--accent-2); cursor: pointer;
+    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    transition: background 0.15s;
+  }
+  .btn-inspect:hover { background: rgba(183,148,244,0.12); }
+
+  /* Comparison verdict block */
+  .verdict {
+    background: linear-gradient(135deg, rgba(34,197,94,0.10), rgba(76,201,240,0.10));
+    border: 1px solid rgba(34,197,94,0.4);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .verdict h3 {
+    margin: 0 0 10px;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--good);
+  }
+  .verdict ul { margin: 0; padding-left: 18px; line-height: 1.7; }
+  .verdict li { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .verdict li strong { color: var(--accent); }
+
+  /* Make registry rows hover-actionable */
+  tbody tr.clickable { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- ───────── LOGIN SCREEN ───────── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="logo">AQ</div>
+    <h1>Admin Dashboard</h1>
+    <p class="subtitle">Air Quality ML Operations Console</p>
+
+    <div class="login-error" id="login-error"></div>
+
+    <form id="login-form" autocomplete="off">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" type="text" required autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary" id="login-btn">Sign In</button>
+    </form>
+
+    <div class="login-hint">
+      Demo credentials &middot; <code>admin</code> / <code>admin123</code>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── APP SHELL ───────── -->
+<div id="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">AQ</div>
+      <div>
+        <h1>Air Quality ML — Scientific Console</h1>
+        <small id="header-sub">Champion / Challenger model registry &middot; CPCB-grade analytics</small>
+      </div>
+    </div>
+    <div class="right-cluster">
+      <span class="live-dot">Live &middot; auto-refresh 15s</span>
+      <div class="user-pill">
+        <div class="avatar" id="user-avatar">A</div>
+        <span id="user-label">admin</span>
+        <button class="btn btn-sm btn-danger" id="logout-btn" style="margin-left:6px;">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="models" class="active">Models</button>
+    <button data-tab="stats">Analytics</button>
+    <button data-tab="system">System</button>
+  </nav>
+
+  <main>
+    <!-- ── MODELS TAB ── -->
+    <section class="tab-panel active" id="tab-models">
+
+      <div class="grid grid-4">
+        <div class="card kpi">
+          <h3>Active Model</h3>
+          <div class="stat-value small" id="kpi-active">—</div>
+          <div class="stat-sub" id="kpi-active-sub">Loading…</div>
+        </div>
+        <div class="card kpi">
+          <h3>Models in Registry</h3>
+          <div class="stat-value" id="kpi-count">—</div>
+          <div class="stat-sub">Including ensemble meta-model</div>
+        </div>
+        <div class="card kpi">
+          <h3>Best RMSE</h3>
+          <div class="stat-value" id="kpi-best-rmse">—</div>
+          <div class="stat-sub" id="kpi-best-name">—</div>
+        </div>
+        <div class="card kpi">
+          <h3>Best R²</h3>
+          <div class="stat-value" id="kpi-best-r2">—</div>
+          <div class="stat-sub" id="kpi-best-r2-name">—</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>RMSE — Lower is Better</h3>
+              <div class="chart-sub">Validation error per model on held-out set</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-rmse"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>R² — Higher is Better</h3>
+              <div class="chart-sub">Variance explained per model (0 → 1)</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-r2"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Error Profile (RMSE × MAE)</h3>
+              <div class="chart-sub">Models clustered toward the bottom-left perform best</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-scatter"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Algorithm Family Distribution</h3>
+              <div class="chart-sub">Diversity of registered model families</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-families"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-title">Model Registry</div>
+      <div class="card" style="padding:0; overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Family</th>
+              <th class="num">RMSE</th>
+              <th class="num">MAE</th>
+              <th class="num">R²</th>
+              <th class="num">Rank</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="models-tbody">
+            <tr><td colspan="8" class="empty">Loading models…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- White-box comparison verdict -->
+      <div class="section-title">Comparison &amp; Verdict</div>
+      <div class="grid grid-2">
+        <div class="verdict" id="verdict-card">
+          <h3>Why this winner?</h3>
+          <ul id="verdict-bullets"><li>Loading…</li></ul>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Ranking by RMSE (lower is better)</h3>
+              <div class="chart-sub">Trophy goes to whichever model is in row 1.</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-ranking"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── STATS TAB ── -->
+    <section class="tab-panel" id="tab-stats">
+      <div class="grid grid-4">
+        <div class="card kpi">
+          <h3>Total Searches</h3>
+          <div class="stat-value" id="kpi-total">—</div>
+          <div class="stat-sub">All-time logged queries</div>
+        </div>
+        <div class="card kpi">
+          <h3>Searches (24h)</h3>
+          <div class="stat-value" id="kpi-24h">—</div>
+          <div class="stat-sub">Rolling window</div>
+        </div>
+        <div class="card kpi">
+          <h3>Top City (24h)</h3>
+          <div class="stat-value small" id="kpi-topcity">—</div>
+          <div class="stat-sub" id="kpi-topcity-sub">—</div>
+        </div>
+        <div class="card kpi">
+          <h3>Avg AQI Sampled</h3>
+          <div class="stat-value" id="kpi-avgaqi">—</div>
+          <div class="stat-sub" id="kpi-avgaqi-sub">Across recent searches</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Search Volume — Last 24h</h3>
+              <div class="chart-sub">Hourly query rate against the API</div>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="chart-timeline"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Top Cities by Search Volume</h3>
+              <div class="chart-sub">Last 24 hours, AQI-color-graded</div>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="chart-topcities"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>AQI Category Distribution</h3>
+              <div class="chart-sub">Across the most-recent recorded searches</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-aqidist"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Geographic Footprint</h3>
+              <div class="chart-sub">Lat / lon scatter of recent recorded queries</div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-geo"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-title">Recent Searches</div>
+      <div class="card" style="padding:0; overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>City</th>
+              <th class="num">AQI</th>
+              <th>Category</th>
+              <th class="num">Lat</th>
+              <th class="num">Lon</th>
+            </tr>
+          </thead>
+          <tbody id="recent-tbody">
+            <tr><td colspan="6" class="empty">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── SYSTEM TAB ── -->
+    <section class="tab-panel" id="tab-system">
+      <div class="grid grid-3">
+        <div class="card kpi">
+          <h3>Backend</h3>
+          <div class="stat-value small" id="sys-backend">—</div>
+          <div class="stat-sub" id="sys-backend-sub">—</div>
+        </div>
+        <div class="card kpi">
+          <h3>Database</h3>
+          <div class="stat-value small" id="sys-db">—</div>
+          <div class="stat-sub">SQLite via SQLAlchemy</div>
+        </div>
+        <div class="card kpi">
+          <h3>Models Loaded</h3>
+          <div class="stat-value small" id="sys-models">—</div>
+          <div class="stat-sub">Joblib registry</div>
+        </div>
+        <div class="card kpi">
+          <h3>Rankings Cache</h3>
+          <div class="stat-value small" id="sys-rankings">—</div>
+          <div class="stat-sub">Background refresh task</div>
+        </div>
+        <div class="card kpi">
+          <h3>RAG Index</h3>
+          <div class="stat-value small" id="sys-rag">—</div>
+          <div class="stat-sub" id="sys-rag-sub">Knowledge base</div>
+        </div>
+        <div class="card kpi">
+          <h3>Session</h3>
+          <div class="stat-value small" id="sys-session">—</div>
+          <div class="stat-sub" id="sys-session-sub">Token TTL</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Model Health Matrix</h3>
+              <div class="chart-sub">Each axis normalised; outer ring = best</div>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="chart-radar"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-title">
+            <div>
+              <h3>Training-Set Coverage</h3>
+              <div class="chart-sub">Sample count used to fit each model</div>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="chart-training"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ───────── MODEL DETAIL DRAWER ───────── -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-name">
+  <div class="drawer-header">
+    <div class="drawer-title">
+      <h2 id="drawer-name">Model</h2>
+      <div class="sub" id="drawer-sub">—</div>
+    </div>
+    <button class="drawer-close" id="drawer-close" aria-label="Close">×</button>
+  </div>
+  <div class="drawer-body" id="drawer-body">Loading…</div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const API = "";
+  const TOKEN_KEY = "aq_admin_token";
+  const USER_KEY = "aq_admin_user";
+
+  const COLORS = {
+    accent: "#4cc9f0",
+    accent2: "#b794f4",
+    good: "#22c55e",
+    warn: "#f59e0b",
+    bad: "#ef4444",
+    crit: "#a855f7",
+    grid: "rgba(255,255,255,0.05)",
+    text: "#8b96a8",
+  };
+
+  // CPCB AQI category palette
+  const AQI_PALETTE = [
+    { max: 50,  color: "#22c55e", label: "Good" },
+    { max: 100, color: "#84cc16", label: "Satisfactory" },
+    { max: 200, color: "#f59e0b", label: "Moderate" },
+    { max: 300, color: "#ef4444", label: "Poor" },
+    { max: 400, color: "#a855f7", label: "Very Poor" },
+    { max: 500, color: "#7f1d1d", label: "Severe" },
+  ];
+  const aqiColor = (a) => (AQI_PALETTE.find(p => a <= p.max) || AQI_PALETTE[AQI_PALETTE.length-1]).color;
+  const aqiCategory = (a) => (AQI_PALETTE.find(p => a <= p.max) || AQI_PALETTE[AQI_PALETTE.length-1]).label;
+
+  // Chart.js global theme
+  Chart.defaults.color = COLORS.text;
+  Chart.defaults.borderColor = COLORS.grid;
+  Chart.defaults.font.family = '-apple-system, "Segoe UI", Inter, system-ui, sans-serif';
+  Chart.defaults.plugins.legend.labels.boxWidth = 10;
+  Chart.defaults.plugins.legend.labels.boxHeight = 10;
+  Chart.defaults.plugins.tooltip.backgroundColor = "#0d1117";
+  Chart.defaults.plugins.tooltip.borderColor = "#232c3b";
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.titleColor = "#e6edf3";
+  Chart.defaults.plugins.tooltip.bodyColor = "#e6edf3";
+
+  const charts = {};
+  function destroy(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+  // ───── helpers
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+  const fmt = (n, d=2) => (n == null ? "—" : Number(n).toFixed(d));
+  const fmtInt = (n) => (n == null ? "—" : Number(n).toLocaleString());
+  const fmtDate = (iso) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleDateString(undefined, { month:"short", day:"numeric" });
+  };
+  const fmtTime = (iso) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString(undefined, { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+  };
+  const escape = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+
+  function token() { return localStorage.getItem(TOKEN_KEY); }
+  function setSession(tok, user) {
+    localStorage.setItem(TOKEN_KEY, tok);
+    localStorage.setItem(USER_KEY, user);
+  }
+  function clearSession() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    const t = token();
+    if (t) headers["Authorization"] = "Bearer " + t;
+    const res = await fetch(API + path, { ...opts, headers });
+    if (res.status === 401) {
+      clearSession(); showLogin();
+      throw new Error("Session expired");
+    }
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${txt}`);
+    }
+    return res.json();
+  }
+
+  function toast(msg, kind = "") {
+    const el = $("#toast");
+    el.className = "toast show " + kind;
+    el.textContent = msg;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.classList.remove("show"); }, 2600);
+  }
+
+  // ───── views
+  function showLogin() {
+    $("#login-screen").style.display = "grid";
+    $("#app-shell").style.display = "none";
+    setTimeout(() => $("#username").focus(), 50);
+  }
+  function showApp() {
+    $("#login-screen").style.display = "none";
+    $("#app-shell").style.display = "block";
+    const u = localStorage.getItem(USER_KEY) || "admin";
+    $("#user-label").textContent = u;
+    $("#user-avatar").textContent = u.charAt(0).toUpperCase();
+    refreshAll();
+  }
+
+  // ───── login form
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const u = $("#username").value.trim();
+    const p = $("#password").value;
+    const errEl = $("#login-error");
+    const btn = $("#login-btn");
+    errEl.style.display = "none";
+    btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      const res = await fetch(API + "/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: u, password: p }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.detail || "Invalid credentials");
+      }
+      const data = await res.json();
+      setSession(data.token, data.user);
+      $("#password").value = "";
+      showApp();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = "block";
+    } finally {
+      btn.disabled = false; btn.textContent = "Sign In";
+    }
+  });
+
+  $("#logout-btn").addEventListener("click", async () => {
+    try { await api("/admin/logout", { method: "POST" }); } catch {}
+    clearSession();
+    showLogin();
+  });
+
+  // ───── tabs
+  $$("nav.tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$("nav.tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.tab;
+      $$(".tab-panel").forEach(p => p.classList.remove("active"));
+      $("#tab-" + target).classList.add("active");
+    });
+  });
+
+  // ───── MODELS DATA + CHARTS
+  async function loadModels() {
+    try {
+      const data = await api("/admin/models");
+      renderModels(data);
+    } catch (e) {
+      $("#models-tbody").innerHTML = `<tr><td colspan="8" class="empty">${e.message}</td></tr>`;
+    }
+  }
+
+  function renderModels(data) {
+    const active = data.active;
+    const models = data.models || [];
+
+    $("#kpi-active").textContent = active || "—";
+    const activeMeta = models.find(m => m.id === active);
+    $("#kpi-active-sub").textContent = activeMeta ? `${activeMeta.label} · ${activeMeta.family || ""}` : "";
+
+    $("#kpi-count").textContent = models.length;
+
+    const baseModels = models.filter(m => m.id !== "ensemble" && m.rmse != null);
+    const withR2 = baseModels.filter(m => m.r2 != null);
+
+    if (baseModels.length) {
+      const best = baseModels.reduce((a, b) => (a.rmse < b.rmse ? a : b));
+      $("#kpi-best-rmse").textContent = fmt(best.rmse, 2);
+      $("#kpi-best-name").textContent = best.label;
+    }
+    if (withR2.length) {
+      const bestR2 = withR2.reduce((a, b) => (a.r2 > b.r2 ? a : b));
+      $("#kpi-best-r2").textContent = fmt(bestR2.r2, 3);
+      $("#kpi-best-r2-name").textContent = bestR2.label;
+    }
+
+    // table
+    const tbody = $("#models-tbody");
+    if (!models.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty">No models loaded.</td></tr>`;
+    } else {
+      // Compute RMSE rank for the new "Rank" column
+      const rmseSorted = [...baseModels].sort((a, b) => a.rmse - b.rmse);
+      const rankMap = {};
+      rmseSorted.forEach((m, i) => { rankMap[m.id] = i + 1; });
+
+      tbody.innerHTML = models.map(m => {
+        const isActive = m.id === active;
+        const isEnsemble = m.id === "ensemble";
+        const statusPill = isActive
+          ? `<span class="pill active">● Active</span>`
+          : (isEnsemble ? `<span class="pill ensemble">Meta</span>` : `<span class="pill shadow">Shadow</span>`);
+        const setBtn = isActive
+          ? `<button class="btn btn-sm btn-set" disabled>In Use</button>`
+          : `<button class="btn btn-sm btn-set" data-set="${m.id}">Set Active</button>`;
+        const inspectBtn = `<button class="btn-inspect" data-inspect="${m.id}">Inspect →</button>`;
+        const rank = rankMap[m.id];
+        const rankCell = rank
+          ? `<span class="rank-chip"><strong>#${rank}</strong></span>`
+          : '—';
+        return `
+          <tr class="${isActive ? "row-active" : ""} clickable" data-row-inspect="${m.id}">
+            <td><strong>${escape(m.label || m.id)}</strong><div style="color:var(--muted);font-size:11px;">${escape(m.id)}</div></td>
+            <td>${escape(m.family || "—")}</td>
+            <td class="num">${fmt(m.rmse, 2)}</td>
+            <td class="num">${fmt(m.mae, 2)}</td>
+            <td class="num">${fmt(m.r2, 3)}</td>
+            <td class="num">${rankCell}</td>
+            <td>${statusPill}</td>
+            <td style="text-align:right; white-space:nowrap;">${inspectBtn} &nbsp; ${setBtn}</td>
+          </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("button[data-set]").forEach(b => {
+        b.addEventListener("click", (e) => { e.stopPropagation(); setActive(b.dataset.set, b); });
+      });
+      tbody.querySelectorAll("button[data-inspect]").forEach(b => {
+        b.addEventListener("click", (e) => { e.stopPropagation(); openModelDetail(b.dataset.inspect); });
+      });
+      tbody.querySelectorAll("tr[data-row-inspect]").forEach(tr => {
+        tr.addEventListener("click", () => openModelDetail(tr.dataset.rowInspect));
+      });
+    }
+
+    // ─── Charts ───
+    const labels = baseModels.map(m => m.label);
+    const rmses  = baseModels.map(m => m.rmse);
+    const maes   = baseModels.map(m => m.mae);
+    const r2s    = baseModels.map(m => m.r2);
+    const colors = baseModels.map(m => m.id === active ? COLORS.accent : COLORS.accent2);
+
+    destroy("rmse");
+    charts.rmse = new Chart($("#chart-rmse"), {
+      type: "bar",
+      data: { labels, datasets: [{
+        label: "RMSE", data: rmses, backgroundColor: colors, borderRadius: 6, barThickness: 26,
+      }]},
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, grid: { color: COLORS.grid } },
+        },
+      },
+    });
+
+    destroy("r2");
+    charts.r2 = new Chart($("#chart-r2"), {
+      type: "bar",
+      data: { labels, datasets: [{
+        label: "R²", data: r2s,
+        backgroundColor: r2s.map(v => v != null ? `rgba(34,197,94,${0.35 + 0.5*v})` : COLORS.grid),
+        borderColor: COLORS.good, borderWidth: 1, borderRadius: 6, barThickness: 26,
+      }]},
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { min: 0, max: 1, grid: { color: COLORS.grid } },
+        },
+      },
+    });
+
+    // RMSE × MAE scatter
+    destroy("scatter");
+    charts.scatter = new Chart($("#chart-scatter"), {
+      type: "scatter",
+      data: { datasets: baseModels.map((m, i) => ({
+        label: m.label,
+        data: [{ x: m.rmse, y: m.mae }],
+        backgroundColor: m.id === active ? COLORS.accent : COLORS.accent2,
+        borderColor: "#0d1117",
+        borderWidth: 2,
+        pointRadius: m.id === active ? 12 : 9,
+        pointHoverRadius: 14,
+      })) },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 8, padding: 10, font: { size: 11 } } },
+          tooltip: { callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: RMSE ${ctx.parsed.x.toFixed(2)}, MAE ${ctx.parsed.y.toFixed(2)}`
+          }},
+        },
+        scales: {
+          x: { title: { display: true, text: "RMSE", color: COLORS.text }, grid: { color: COLORS.grid } },
+          y: { title: { display: true, text: "MAE",  color: COLORS.text }, grid: { color: COLORS.grid } },
+        },
+      },
+    });
+
+    // Family donut
+    const familyCounts = {};
+    baseModels.forEach(m => {
+      const f = m.family || "Unknown";
+      familyCounts[f] = (familyCounts[f] || 0) + 1;
+    });
+    const familyLabels = Object.keys(familyCounts);
+    const familyData   = Object.values(familyCounts);
+    const familyColors = ["#4cc9f0", "#b794f4", "#22c55e", "#f59e0b", "#ef4444", "#a855f7"];
+
+    destroy("families");
+    charts.families = new Chart($("#chart-families"), {
+      type: "doughnut",
+      data: { labels: familyLabels, datasets: [{
+        data: familyData,
+        backgroundColor: familyLabels.map((_, i) => familyColors[i % familyColors.length]),
+        borderColor: "#0d1117", borderWidth: 3,
+      }]},
+      options: {
+        maintainAspectRatio: false,
+        cutout: "62%",
+        plugins: {
+          legend: { position: "bottom", labels: { padding: 14, font: { size: 12 } } },
+        },
+      },
+    });
+
+    // Radar (system tab)
+    renderRadar(baseModels, active);
+    renderTraining(baseModels, active);
+  }
+
+  function renderRadar(baseModels, active) {
+    if (!baseModels.length) return;
+    // Normalise so "outer ring = best"
+    const minR = Math.min(...baseModels.map(m => m.rmse).filter(v => v != null));
+    const maxR = Math.max(...baseModels.map(m => m.rmse).filter(v => v != null));
+    const minM = Math.min(...baseModels.map(m => m.mae ).filter(v => v != null));
+    const maxM = Math.max(...baseModels.map(m => m.mae ).filter(v => v != null));
+
+    const inv = (v, lo, hi) => (hi === lo ? 1 : 1 - (v - lo) / (hi - lo)); // smaller raw → closer to 1
+    const ds = baseModels.map((m, i) => {
+      const c = m.id === active ? COLORS.accent : COLORS.accent2;
+      return {
+        label: m.label,
+        data: [
+          inv(m.rmse, minR, maxR),
+          inv(m.mae,  minM, maxM),
+          m.r2 || 0,
+        ],
+        backgroundColor: hexA(c, 0.10),
+        borderColor: c,
+        borderWidth: m.id === active ? 2.4 : 1.4,
+        pointBackgroundColor: c,
+        pointRadius: 3,
+      };
+    });
+
+    destroy("radar");
+    charts.radar = new Chart($("#chart-radar"), {
+      type: "radar",
+      data: { labels: ["RMSE (inv)", "MAE (inv)", "R²"], datasets: ds },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { padding: 12, font: { size: 11 } } } },
+        scales: {
+          r: {
+            min: 0, max: 1,
+            ticks: { display: false, stepSize: 0.25 },
+            grid: { color: COLORS.grid },
+            angleLines: { color: COLORS.grid },
+            pointLabels: { color: COLORS.text, font: { size: 12 } },
+          },
+        },
+      },
+    });
+  }
+
+  function renderTraining(baseModels, active) {
+    const labels = baseModels.map(m => m.label);
+    const sizes  = baseModels.map(m => m.training_size || 0);
+    destroy("training");
+    charts.training = new Chart($("#chart-training"), {
+      type: "bar",
+      data: { labels, datasets: [{
+        label: "Training rows",
+        data: sizes,
+        backgroundColor: baseModels.map(m => m.id === active ? COLORS.accent : "rgba(76,201,240,0.4)"),
+        borderRadius: 6, barThickness: 26,
+      }]},
+      options: {
+        indexAxis: "y",
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, grid: { color: COLORS.grid } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  function hexA(hex, a) {
+    const m = hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+    if (!m) return hex;
+    return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`;
+  }
+
+  async function setActive(modelId, btn) {
+    btn.disabled = true; btn.textContent = "Switching…";
+    try {
+      await api("/admin/models/active", {
+        method: "POST",
+        body: JSON.stringify({ model: modelId }),
+      });
+      toast(`Active model → ${modelId}`, "success");
+      loadModels();
+    } catch (e) {
+      toast(e.message, "error");
+      btn.disabled = false; btn.textContent = "Set Active";
+    }
+  }
+
+  // ───── STATS DATA + CHARTS
+  async function loadStats() {
+    try {
+      const data = await api("/admin/stats");
+      renderStats(data);
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  }
+
+  function renderStats(data) {
+    const totals = data.totals || {};
+    $("#kpi-total").textContent = fmtInt(totals.total_searches);
+    $("#kpi-24h").textContent = fmtInt(totals.searches_24h);
+
+    const top = data.top_cities_24h || [];
+    if (top.length) {
+      $("#kpi-topcity").textContent = top[0].city;
+      $("#kpi-topcity-sub").textContent = `${top[0].count} searches · avg AQI ${top[0].avg_aqi}`;
+    } else {
+      $("#kpi-topcity").textContent = "—";
+      $("#kpi-topcity-sub").textContent = "No data in last 24h";
+    }
+
+    const recent = data.recent || [];
+    const recentAqis = recent.map(r => r.aqi).filter(v => v != null && !isNaN(v));
+    const avgAqi = recentAqis.length ? Math.round(recentAqis.reduce((a,b)=>a+b,0) / recentAqis.length) : null;
+    $("#kpi-avgaqi").textContent = avgAqi != null ? avgAqi : "—";
+    $("#kpi-avgaqi-sub").textContent = avgAqi != null ? aqiCategory(avgAqi) : "Across recent searches";
+
+    // ─ Recent table
+    $("#recent-tbody").innerHTML = recent.length
+      ? recent.map(r => {
+          const cat = r.aqi != null ? aqiCategory(r.aqi) : "—";
+          const col = r.aqi != null ? aqiColor(r.aqi) : COLORS.text;
+          return `
+            <tr>
+              <td>${fmtTime(r.timestamp)}</td>
+              <td>${escape(r.city)}</td>
+              <td class="num"><strong style="color:${col}">${fmtInt(r.aqi)}</strong></td>
+              <td><span class="pill" style="background:${col}22;color:${col};border:1px solid ${col}55;">${cat}</span></td>
+              <td class="num">${fmt(r.lat, 3)}</td>
+              <td class="num">${fmt(r.lon, 3)}</td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="6" class="empty">No recent searches.</td></tr>`;
+
+    // ─ Timeline chart — bucket recent searches into hourly bins
+    const buckets = new Array(24).fill(0);
+    const now = Date.now();
+    recent.forEach(r => {
+      const t = new Date(r.timestamp).getTime();
+      if (isNaN(t)) return;
+      const ageH = Math.floor((now - t) / 3600000);
+      if (ageH >= 0 && ageH < 24) buckets[23 - ageH]++;
+    });
+    const tlabels = Array.from({length: 24}, (_, i) => `${(24 - i)}h`);
+    tlabels[23] = "now";
+
+    destroy("timeline");
+    charts.timeline = new Chart($("#chart-timeline"), {
+      type: "line",
+      data: { labels: tlabels, datasets: [{
+        label: "Searches",
+        data: buckets,
+        fill: true,
+        backgroundColor: hexA(COLORS.accent, 0.18),
+        borderColor: COLORS.accent,
+        borderWidth: 2,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+      }]},
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, grid: { color: COLORS.grid }, ticks: { precision: 0 } },
+        },
+      },
+    });
+
+    // ─ Top cities bar
+    destroy("topcities");
+    charts.topcities = new Chart($("#chart-topcities"), {
+      type: "bar",
+      data: { labels: top.map(c => c.city), datasets: [{
+        label: "Searches",
+        data: top.map(c => c.count),
+        backgroundColor: top.map(c => aqiColor(c.avg_aqi)),
+        borderRadius: 6, barThickness: 22,
+      }]},
+      options: {
+        indexAxis: "y",
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            afterLabel: (ctx) => `Avg AQI: ${top[ctx.dataIndex].avg_aqi}`
+          }},
+        },
+        scales: {
+          x: { beginAtZero: true, grid: { color: COLORS.grid }, ticks: { precision: 0 } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+
+    // ─ AQI distribution doughnut
+    const distCounts = AQI_PALETTE.map(p => ({...p, count: 0}));
+    recent.forEach(r => {
+      if (r.aqi == null) return;
+      const idx = AQI_PALETTE.findIndex(p => r.aqi <= p.max);
+      if (idx >= 0) distCounts[idx].count++;
+    });
+    const filtered = distCounts.filter(d => d.count > 0);
+    destroy("aqidist");
+    charts.aqidist = new Chart($("#chart-aqidist"), {
+      type: "doughnut",
+      data: {
+        labels: filtered.map(d => d.label),
+        datasets: [{
+          data: filtered.map(d => d.count),
+          backgroundColor: filtered.map(d => d.color),
+          borderColor: "#0d1117", borderWidth: 3,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        cutout: "60%",
+        plugins: {
+          legend: { position: "bottom", labels: { padding: 14, font: { size: 12 } } },
+        },
+      },
+    });
+
+    // ─ Geographic scatter
+    const geoData = recent
+      .filter(r => r.lat != null && r.lon != null && r.aqi != null)
+      .map(r => ({ x: r.lon, y: r.lat, aqi: r.aqi, city: r.city }));
+    destroy("geo");
+    charts.geo = new Chart($("#chart-geo"), {
+      type: "scatter",
+      data: { datasets: [{
+        label: "Search location",
+        data: geoData,
+        backgroundColor: geoData.map(p => aqiColor(p.aqi)),
+        borderColor: "#0d1117",
+        borderWidth: 1.5,
+        pointRadius: 7,
+        pointHoverRadius: 9,
+      }]},
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            label: (ctx) => {
+              const p = ctx.raw;
+              return `${p.city}  ·  AQI ${p.aqi}  (${p.y.toFixed(2)}, ${p.x.toFixed(2)})`;
+            }
+          }},
+        },
+        scales: {
+          x: { title: { display: true, text: "Longitude", color: COLORS.text }, grid: { color: COLORS.grid } },
+          y: { title: { display: true, text: "Latitude",  color: COLORS.text }, grid: { color: COLORS.grid } },
+        },
+      },
+    });
+  }
+
+  // ───── SYSTEM
+  async function loadSystem() {
+    try {
+      const [health, rag, me] = await Promise.all([
+        fetch("/healthz").then(r => r.json()).catch(() => null),
+        fetch("/aqi/rag-status").then(r => r.json()).catch(() => null),
+        api("/admin/me").catch(() => null),
+      ]);
+      if (health) {
+        $("#sys-backend").textContent = health.status === "ok" ? "OK" : "Degraded";
+        $("#sys-backend-sub").textContent = "Last check: " + fmtTime(health.timestamp);
+        $("#sys-db").textContent = health.db === "ok" ? "OK" : "Down";
+        $("#sys-models").textContent = health.models_loaded ? "Yes" : "No";
+        $("#sys-rankings").textContent = health.rankings_cache_age_s != null
+          ? `${health.rankings_cache_age_s}s`
+          : "Empty";
+      }
+      if (rag) {
+        $("#sys-rag").textContent = rag.loaded ? `${rag.chunk_count} chunks` : "Off";
+        $("#sys-rag-sub").textContent = rag.embedding_model || "—";
+      }
+      if (me) {
+        const mins = Math.round((me.expires_in || 0) / 60);
+        $("#sys-session").textContent = `${mins} min`;
+        $("#sys-session-sub").textContent = "Until session expires";
+      }
+    } catch {}
+  }
+
+  function refreshAll() {
+    loadModels();
+    loadStats();
+    loadSystem();
+  }
+
+  // ───────── MODEL DETAIL DRAWER ─────────
+  function openDrawer() {
+    $("#drawer-backdrop").classList.add("open");
+    $("#drawer").classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+  function closeDrawer() {
+    $("#drawer-backdrop").classList.remove("open");
+    $("#drawer").classList.remove("open");
+    document.body.style.overflow = "";
+    // Destroy any per-drawer charts to avoid Chart.js leaks
+    ["scatter-pa", "fimp"].forEach(id => destroy("d_" + id));
+  }
+  $("#drawer-backdrop").addEventListener("click", closeDrawer);
+  $("#drawer-close").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#drawer").classList.contains("open")) closeDrawer();
+  });
+
+  async function openModelDetail(modelId) {
+    openDrawer();
+    $("#drawer-name").textContent = modelId.toUpperCase();
+    $("#drawer-sub").textContent = "Loading…";
+    $("#drawer-body").innerHTML = `<div class="empty" style="padding:40px;">Fetching model details…</div>`;
+
+    try {
+      const data = await api(`/admin/models/${encodeURIComponent(modelId)}/details`);
+      renderModelDetail(data);
+    } catch (e) {
+      $("#drawer-body").innerHTML = `<div class="empty">${escape(e.message)}</div>`;
+    }
+  }
+
+  function renderModelDetail(data) {
+    const meta = data.meta || {};
+    const extras = data.extras || {};
+    const exp = data.explanation || {};
+
+    $("#drawer-name").textContent = meta.label || data.id;
+    $("#drawer-sub").textContent =
+      `${meta.family || "—"} · RMSE ${fmt(meta.rmse, 2)} · MAE ${fmt(meta.mae, 2)} · R² ${fmt(meta.r2, 3)}` +
+      (data.active ? "  ·  ● ACTIVE" : "");
+
+    const html = `
+      <!-- WHITE-BOX EXPLANATION -->
+      <div class="whybox">
+        <h3>🔍 Why this model</h3>
+        <div class="headline">${exp.headline || "—"}</div>
+        <div class="family-note">${escape(exp.family_note || "")}</div>
+        ${exp.feature_note ? `<div class="extra-row">${exp.feature_note}</div>` : ''}
+        ${exp.category_summary ? `<div class="extra-row">${escape(exp.category_summary)}</div>` : ''}
+        <div class="rank-chips">
+          <span class="rank-chip">RMSE rank <strong>#${exp.rank_rmse || "—"}</strong> of ${exp.rank_total || "—"}</span>
+          <span class="rank-chip">R² rank <strong>#${exp.rank_r2 || "—"}</strong> of ${exp.rank_total || "—"}</span>
+          ${meta.training_size ? `<span class="rank-chip">Trained on <strong>${fmtInt(meta.training_size)}</strong> rows</span>` : ''}
+          ${meta.trained_at ? `<span class="rank-chip">Trained <strong>${fmtDate(meta.trained_at)}</strong></span>` : ''}
+        </div>
+      </div>
+
+      <!-- HYPERPARAMETERS -->
+      <div class="ds-h">Hyperparameters</div>
+      <div class="ds-card">
+        <div class="hp-grid" id="d_hp"></div>
+      </div>
+
+      <!-- PRED VS ACTUAL -->
+      <div class="ds-h">Prediction vs Actual</div>
+      <div class="ds-card">
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">
+          200 sampled test points. Closer to the diagonal = better.
+        </p>
+        <div class="chart-wrap" style="height:300px;"><canvas id="d_scatter-pa"></canvas></div>
+      </div>
+
+      <!-- CONFUSION MATRIX -->
+      <div class="ds-h">Confusion Matrix · CPCB Categories</div>
+      <div class="ds-card">
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">
+          Rows = actual category, columns = predicted. Bright diagonal = correct.
+        </p>
+        <div class="cm-wrap" id="d_cm"></div>
+      </div>
+
+      <!-- PER-CATEGORY METRICS -->
+      <div class="ds-h">Per-Category Metrics</div>
+      <div class="ds-card" style="padding:0; overflow:hidden;">
+        <table class="catmet-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="num">Precision</th>
+              <th class="num">Recall</th>
+              <th class="num">F1</th>
+              <th class="num">Support</th>
+            </tr>
+          </thead>
+          <tbody id="d_catmet"></tbody>
+        </table>
+      </div>
+
+      <!-- FEATURE IMPORTANCE -->
+      <div class="ds-h">Feature Importance</div>
+      <div class="ds-card">
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted);" id="d_fi_caption">—</p>
+        <div class="chart-wrap" style="height:230px;"><canvas id="d_fimp"></canvas></div>
+      </div>
+    `;
+    $("#drawer-body").innerHTML = html;
+
+    // ─── Hyperparameters ───
+    // Sort so the meaningful (non-null/non-default) params come first.
+    // Render `None` / `null` as a muted "default" so the panel doesn't
+    // look like a wall of "null".
+    const hp = extras.hyperparameters || {};
+    const hpEl = $("#d_hp");
+    const hpKeys = Object.keys(hp);
+    if (hpKeys.length === 0) {
+      hpEl.innerHTML = `<div class="empty">No hyperparameters captured. Re-run <code>compute_model_extras.py</code> to populate.</div>`;
+    } else {
+      const isDefault = (v) =>
+        v === null || v === undefined || v === "None" || v === "null" || v === "";
+      hpKeys.sort((a, b) => {
+        const da = isDefault(hp[a]) ? 1 : 0;
+        const db = isDefault(hp[b]) ? 1 : 0;
+        return da - db || a.localeCompare(b);
+      });
+      hpEl.innerHTML = hpKeys.map(k => {
+        const v = hp[k];
+        const dim = isDefault(v);
+        const valHtml = dim
+          ? `<span style="color:var(--muted);font-style:italic;">default</span>`
+          : `<span>${escape(String(v))}</span>`;
+        return `<div class="hp-row"${dim ? ' style="opacity:0.6"' : ''}>` +
+               `<div class="k">${escape(k)}</div>` +
+               `<div class="v">${valHtml}</div>` +
+               `</div>`;
+      }).join("");
+    }
+
+    // ─── Pred vs Actual scatter ───
+    const sample = extras.eval_sample || [];
+    if (sample.length) {
+      destroy("d_scatter-pa");
+      const minV = Math.min(...sample.map(p => Math.min(p.y_true, p.y_pred)));
+      const maxV = Math.max(...sample.map(p => Math.max(p.y_true, p.y_pred)));
+      charts["d_scatter-pa"] = new Chart($("#d_scatter-pa"), {
+        type: "scatter",
+        data: {
+          datasets: [
+            {
+              label: "Test points",
+              data: sample.map(p => ({ x: p.y_true, y: p.y_pred })),
+              backgroundColor: "rgba(76,201,240,0.55)",
+              borderColor: "#0d1117",
+              borderWidth: 1, pointRadius: 4, pointHoverRadius: 6,
+            },
+            {
+              label: "Perfect (y = x)",
+              type: "line",
+              data: [{x: minV, y: minV}, {x: maxV, y: maxV}],
+              borderColor: "rgba(34,197,94,0.7)",
+              borderWidth: 2, borderDash: [5, 5],
+              pointRadius: 0, fill: false,
+            },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 8, padding: 12, font: { size: 11 } } },
+            tooltip: { callbacks: {
+              label: (ctx) => `Actual ${ctx.parsed.x.toFixed(1)}  →  Predicted ${ctx.parsed.y.toFixed(1)}`
+            }},
+          },
+          scales: {
+            x: { title: { display: true, text: "Actual AQI", color: COLORS.text }, grid: { color: COLORS.grid } },
+            y: { title: { display: true, text: "Predicted AQI", color: COLORS.text }, grid: { color: COLORS.grid } },
+          },
+        },
+      });
+    }
+
+    // ─── Confusion Matrix Heatmap ───
+    const cm = extras.confusion_matrix;
+    const cmEl = $("#d_cm");
+    if (cm && cm.matrix && cm.matrix.length) {
+      const labels = cm.labels;
+      const matrix = cm.matrix;
+      const maxCell = Math.max(1, ...matrix.flat());
+      const heatColor = (v) => {
+        if (v === 0) return "rgba(35, 44, 59, 0.6)";
+        const t = v / maxCell;
+        const r = Math.round(76 + (183 - 76) * t);
+        const g = Math.round(201 - (201 - 148) * t);
+        const b = Math.round(240 - (240 - 244) * t);
+        return `rgba(${r},${g},${b},${0.35 + t * 0.55})`;
+      };
+      let h = `<table class="cm-table"><thead><tr><th></th>`;
+      labels.forEach(l => { h += `<th class="cm-axis-x">${escape(l)}</th>`; });
+      h += `</tr></thead><tbody>`;
+      matrix.forEach((row, ri) => {
+        h += `<tr><th class="cm-axis-y">${escape(labels[ri])}</th>`;
+        row.forEach((val, ci) => {
+          const isDiag = ri === ci;
+          h += `<td class="cell${isDiag ? ' diag' : ''}" style="background:${heatColor(val)};color:${val/maxCell>0.5?'#0b0e14':'var(--text)'};" title="Actual: ${labels[ri]} · Predicted: ${labels[ci]} · Count: ${val}">${val}</td>`;
+        });
+        h += `</tr>`;
+      });
+      h += `</tbody></table>`;
+      cmEl.innerHTML = h;
+    } else {
+      cmEl.innerHTML = `<div class="empty">Confusion matrix not available.</div>`;
+    }
+
+    // ─── Per-Category Metrics Table ───
+    const cm_metrics = extras.category_metrics || [];
+    const tbody = $("#d_catmet");
+    if (cm_metrics.length) {
+      tbody.innerHTML = cm_metrics.map(c => {
+        const f1Color = c.f1 >= 0.7 ? "var(--good)" : c.f1 >= 0.4 ? "var(--warn)" : "var(--bad)";
+        return `
+          <tr>
+            <td><strong>${escape(c.category)}</strong></td>
+            <td class="num">${fmt(c.precision, 3)}</td>
+            <td class="num">${fmt(c.recall, 3)}</td>
+            <td class="num" style="color:${f1Color};font-weight:700">${fmt(c.f1, 3)}</td>
+            <td class="num">${fmtInt(c.support)}</td>
+          </tr>`;
+      }).join("");
+    } else {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">No category metrics available.</td></tr>`;
+    }
+
+    // ─── Feature Importance ───
+    const fi = extras.feature_importance;
+    const fiCap = $("#d_fi_caption");
+    if (fi && fi.length) {
+      const sorted = [...fi].sort((a, b) => b.importance - a.importance);
+      fiCap.textContent =
+        `Normalised so values sum to 1.0. Top: ${sorted[0].feature} (${(sorted[0].importance * 100).toFixed(1)}%).`;
+      destroy("d_fimp");
+      charts["d_fimp"] = new Chart($("#d_fimp"), {
+        type: "bar",
+        data: {
+          labels: sorted.map(f => f.feature),
+          datasets: [{
+            label: "Importance",
+            data: sorted.map(f => f.importance),
+            backgroundColor: sorted.map((_, i) =>
+              i === 0 ? COLORS.accent : `rgba(76,201,240,${0.55 - i * 0.07})`
+            ),
+            borderRadius: 6, barThickness: 22,
+          }],
+        },
+        options: {
+          indexAxis: "y",
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, max: 1, grid: { color: COLORS.grid }, ticks: { format: { style: "percent" } } },
+            y: { grid: { display: false } },
+          },
+        },
+      });
+    } else {
+      fiCap.textContent =
+        "This model family does not expose feature importances directly (e.g. KNN, MLP). " +
+        "We could add permutation importance in a future iteration.";
+    }
+  }
+
+  // ───────── COMPARISON PANEL ─────────
+  async function loadComparison() {
+    try {
+      const data = await api("/admin/models/comparison");
+      renderComparison(data);
+    } catch (e) {
+      $("#verdict-bullets").innerHTML = `<li>${escape(e.message)}</li>`;
+    }
+  }
+
+  function renderComparison(data) {
+    const verdict = data.verdict || {};
+    const bullets = verdict.narrative || [];
+    $("#verdict-bullets").innerHTML = bullets.length
+      ? bullets.map(b => `<li>${b.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</li>`).join("")
+      : `<li>Not enough data to rank models yet.</li>`;
+
+    // Ranking chart — horizontal bar of RMSE in ascending order
+    const ordered = (data.ranking_by_rmse || [])
+      .map(id => data.models.find(m => m.id === id))
+      .filter(Boolean);
+    destroy("ranking");
+    charts.ranking = new Chart($("#chart-ranking"), {
+      type: "bar",
+      data: {
+        labels: ordered.map(m => m.label),
+        datasets: [{
+          label: "RMSE",
+          data: ordered.map(m => m.rmse),
+          backgroundColor: ordered.map((m, i) =>
+            m.active ? COLORS.accent : (i === 0 ? COLORS.good : "rgba(183,148,244,0.5)")
+          ),
+          borderRadius: 6, barThickness: 22,
+        }],
+      },
+      options: {
+        indexAxis: "y",
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, grid: { color: COLORS.grid } },
+          y: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
+  // Wire comparison reload alongside models list
+  const _origLoadModels = loadModels;
+  loadModels = async function () { await _origLoadModels(); loadComparison(); };
+
+  setInterval(() => { if (token() && $("#app-shell").style.display !== "none") refreshAll(); }, 15000);
+
+  // ───── boot
+  if (token()) {
+    api("/admin/me").then(showApp).catch(showLogin);
+  } else {
+    showLogin();
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "id": "ridge",
+  "label": "Ridge Regression",
+  "family": "Linear",
+  "scaled": true,
+  "trained_at": "2026-05-01T12:33:59.781891+00:00",
+  "training_size": 40800,
+  "rmse": 27.7286710745356,
+  "mae": 20.057078673444213,
+  "r2": 0.7042383253765331
+}

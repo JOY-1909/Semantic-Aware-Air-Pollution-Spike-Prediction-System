@@ -1,0 +1,11 @@
+{
+  "id": "gradient_boost",
+  "label": "Gradient Boost",
+  "family": "Gradient Boosting",
+  "scaled": false,
+  "trained_at": "2026-05-01T12:33:59.761370+00:00",
+  "training_size": 40800,
+  "rmse": 21.037085033074128,
+  "mae": 14.080096109086313,
+  "r2": 0.8297626268636019
+}
